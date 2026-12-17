@@ -1,0 +1,30 @@
+# SuperBus 2000 Status Bridge: zones, alarm state and keypad text in Home Assistant.
+# RECEIVE ONLY. Includes everything in sniffer.yaml, so tools/capture.py works too.
+
+packages:
+  sniffer: !include sniffer.yaml
+
+concord_superbus:
+  partition: 1
+  alarm_state:
+    name: Alarm state
+  display:
+    name: Keypad display
+  last_event:
+    name: Last alarm event
+  zone_problems:
+    name: Zone problems
+  chime:
+    name: Chime
+  bus_online:
+    name: Alarm bus
+  unit_problem:
+    name: Alarm bus device missing
+  # EXAMPLES: replace with your own zones. Numbers are the panel's zone (sensor) numbers.
+  # device_class: door, window, motion, smoke, safety (glass break), gas, moisture ...
+  zones:
+    - {number: 1, name: Front Door, device_class: door}
+    - {number: 2, name: Back Door, device_class: door}
+    - {number: 3, name: Living Room Windows, device_class: window}
+    - {number: 4, name: Glass Break, device_class: safety}
+    - {number: 5, name: Hall Smoke Detector, device_class: smoke}

@@ -1,0 +1,70 @@
+# Concord 4 SuperBus sniffer: RECEIVE ONLY. Nothing in this config drives the bus.
+# Board: Seeed XIAO ESP32-C6. Wiring and first-power steps: ../docs/WIRING.md
+#
+# Don't use D6 (GPIO16) for the RS-485 module's DI, now or later: the ESP32-C6 boot ROM
+# prints on that pin at every reset, which would put garbage on the alarm bus.
+
+substitutions:
+  name: superbus-bridge
+  rx_pin: "2"          # XIAO pin D2 <- MAX3485 RO
+
+esphome:
+  name: ${name}
+  friendly_name: SuperBus Bridge
+
+esp32:
+  variant: esp32c6
+  board: esp32-c6-devkitc-1
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: components
+
+logger:
+  level: INFO
+  hardware_uart: USB_SERIAL_JTAG
+
+api:
+  encryption:
+    key: !secret superbus_api_key
+  reboot_timeout: 0s   # keep sniffing if Home Assistant is down
+
+ota:
+  - platform: esphome
+    password: !secret superbus_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+
+# XIAO ESP32-C6 antenna: GPIO3 low enables the RF switch, GPIO14 low = onboard antenna
+# (GPIO14 ALWAYS_ON for an external U.FL antenna, likely needed inside a metal panel can).
+switch:
+  - platform: gpio
+    pin: GPIO3
+    id: rf_switch_enable
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: gpio
+    pin: GPIO14
+    id: rf_antenna_select
+    restore_mode: ALWAYS_OFF
+    internal: true
+
+edge_sniffer:
+  rx_pin: ${rx_pin}
+  token: !secret superbus_stream_token
+  edge_rate:
+    name: Bus edge rate
+  shortest_pulse:
+    name: Shortest pulse
+  dropped_edges:
+    name: Dropped edges
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s

@@ -1,0 +1,8 @@
+# Captures can contain alarm codes. Never commit them.
+captures/
+*.sbcap
+secrets.yaml
+.esphome/
+/firmware/.gitignore
+__pycache__/
+.DS_Store

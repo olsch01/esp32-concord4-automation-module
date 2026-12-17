@@ -1,0 +1,6 @@
+SuperBus 2000 Status Bridge
+Copyright 2026 olsch01
+
+The display word list and alarm event code names (tools/concord.py, tools/concord_events.py and the generated
+firmware/components/concord_superbus/superbus_words.h) are adapted from concord232,
+https://github.com/JasonCarter80/concord232, licensed under the Apache License 2.0. Names were tidied and reformatted.
