@@ -37,6 +37,8 @@ class EdgeSniffer : public Component {
     this->edge_ctx_ = ctx;
   }
   uint32_t resolution_hz() const { return this->resolution_hz_; }
+  // esp_timer time (low 32 bits) of the newest edge, taken from the hardware latch, not from when the ISR ran.
+  uint32_t last_edge_us() const { return this->last_edge_us_.load(std::memory_order_acquire); }
 
   void set_rx_pin(int pin) { this->rx_pin_ = pin; }
   void set_port(uint16_t port) { this->port_ = port; }
@@ -64,6 +66,10 @@ class EdgeSniffer : public Component {
   std::atomic<uint32_t> head_{0};
   std::atomic<uint32_t> tail_{0};
   std::atomic<uint32_t> dropped_{0};
+  std::atomic<uint32_t> last_edge_us_{0};
+  uint32_t ticks_per_us_{80};
+  uint32_t clock_base_{0};  // capture clock minus esp_timer, in ticks
+  bool clock_known_{false};
 
   EdgeCallback edge_cb_{nullptr};
   void *edge_ctx_{nullptr};

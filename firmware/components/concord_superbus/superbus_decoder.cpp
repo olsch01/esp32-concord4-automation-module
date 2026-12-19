@@ -199,7 +199,19 @@ void Panel::message(const uint8_t *d, size_t len, bool reply) {
 }
 
 // ---- which units are answering
+void Panel::set_own_unit(int unit) {
+  this->own_unit_ = unit;
+  if (unit < 0 || unit >= UNITS)
+    return;  // not joined: if the panel knows our unit, its silence is a real failure and is reported
+  // Joined: forget the misses counted while we were silent, since our replies never reach the decoder.
+  this->known_[unit] = false;
+  this->missed_[unit] = 0;
+  this->count_units_();
+}
+
 void Panel::poll_(uint8_t unit) {  // a poll went unanswered
+  if (unit == this->own_unit_)
+    return;
   this->known_[unit] = true;
   if (this->missed_[unit] < MISSES && ++this->missed_[unit] == MISSES)
     this->count_units_();
@@ -228,6 +240,11 @@ void Panel::count_units_() {
 
 // ---- automation messages
 void Panel::automation_(const uint8_t *p, size_t n) {
+  if (p[0] == 0x22 && p[1] == 0x0E && n == 7) {  // time and date: not per partition
+    if (p[2] < 24 && p[3] < 60 && p[4] >= 1 && p[4] <= 12 && p[5] >= 1 && p[5] <= 31 && p[6] < 100)
+      this->out_->on_time(p[2], p[3], p[4], p[5], p[6]);
+    return;
+  }
   if (p[0] == 0x03 && n >= 8 && p[1] == this->partition_) {
     this->out_->on_zone(p[4] << 8 | p[5], p[7]);
   } else if (p[0] == 0x21 && n == 6 && p[1] == this->partition_) {
@@ -270,6 +287,8 @@ void Panel::alarm_(const uint8_t *p) {
   if (general == 2)
     this->alarm_active_ = false;
   this->update_arm_();
+  if (general == 17)
+    this->out_->on_programming(detail);
   if (general < 1 || (general > 9 && general != 15 && general != 16))
     return;  // openings, tests and settings changes aren't worth an event
 

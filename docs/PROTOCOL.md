@@ -22,7 +22,8 @@ Unit `FF` = everyone. Unit `FA` = a device with no unit number yet.
 |---|---|---|---|
 | Regular poll, each unit every 0.6 s | `uu 05 15 FF` | `81` nothing to send, or `82 ...` data | Proven |
 | Open invitation, about every 25 ms | `FF 04 25` | any unit with news sends `82 ...`; key presses arrive here | Proven |
-| Roll call, each unit answers about once a second | `FF 04 26` | `82 serial` | Proven |
+| Roll call. `FF 04 27` (sent twice) starts a round, about every 1.5 s; a unit answers `26` until it's acknowledged, then stays quiet for the rest of the round | `FF 04 26` | `82 serial` | Proven: 99.4% of 15,700 answers |
+| Automation unit's heartbeat, every 2 s, on an open invitation | `FF 04 25` | `82 09 01` | Proven |
 | Panel asks a unit to identify itself (after power-up) | `uu 04 03` | `82 serial` | Strong |
 | Panel acknowledges data | `uu .. 04 ..`, repeating the capability or serial | | Proven |
 | Panel gives a command | `uu .. cmd capability data` | `80` accepted | Proven |
@@ -30,6 +31,8 @@ Unit `FF` = everyone. Unit `FA` = a device with no unit number yet.
 Units answer within 0.76 to 2 ms of the end of the message (keypads 0.76, voice about 1.35, Alula 1 to 2).
 Two units can answer `25` or `26` at once; the bytes then merge as a bitwise OR and the checksum fails. That's
 normal and the panel just asks again. The panel marks a silent unit as `BUS FAILURE UNIT n`.
+On open calls (`25`, `26`) they wait a random time instead: the Alula 1.1 to 9.2 ms, the others up to 14.7. The panel
+waits about 7 ms for a unit that doesn't answer its own poll.
 
 ## Joining the bus (the template for our module)
 1. Panel: `FF 04 26`.
@@ -40,6 +43,15 @@ normal and the panel just asks again. The panel marks a silent unit as `BUS FAIL
 6. Panel sends that capability's set-up commands, then polls it.
 
 *Strong:* seen for five units, once each or twice.
+
+Devices also rejoined **while the panel was running** (a communicator and a keypad, reconnected), in about 20 ms, with
+no power cycle. The panel already knew those serials.
+
+**A new serial is only learned during the power-up scan.** While the panel runs, it acknowledges `FA 08 8F serial 00`
+with `FA 07 04 serial` but never sends `FF 08 29`. When the panel powered up with our board asking at the first roll
+call, it gave the board a unit number and treated it like the existing automation unit: capabilities, heartbeat
+acknowledged, status sent after `82 09 00 01 20`. **A second automation unit beside an existing one is accepted.**
+The panel answers `FF 08 29 serial FA` (unit unknown) to a garbled serial; the unit just identifies itself again.
 
 ## Model check
 `tools/unit_model.py` predicts a unit's replies to polls and commands. Against the power-up recording it matched over
@@ -81,9 +93,9 @@ software should go by capability, never by unit number.
 
 | Module request | Meaning | Confidence |
 |---|---|---|
-| `20` | Send current status | Strong |
+| `20` | Send current status: arming, features and lights for each partition, and the time. Not zones | Proven at power-up |
 | `02 03`, `02 06`, `02 09` | Send zones, device capabilities, user codes | Proven: that list follows |
-| `40 partition area keys...` | Press keys | **Proven: the Alula app arms and disarms this way.** Arm stay: one message with `2` (with the panel's quick arm option on, no code is needed). Disarm: one message with `1`, then after `ENTER CODE` one message with the four digits |
+| `40 partition area keys...` | Press keys | **Proven: the Alula app, and this project's board, arm and disarm this way.** Arm stay: one message with `2` (with the panel's quick arm option on, no code is needed). Disarm: one message with `1`, then after `ENTER CODE` one message with the four digits |
 
 Zone state bits: 1 tripped, 10 bypassed (proven); 2 faulted, 4 alarm, 8 trouble (documentation).
 
@@ -135,7 +147,7 @@ Sources: [quick guide p5](https://www.manualslib.com/manual/818116/Ge-Concord-4.
 | Message | Seen | Idea |
 |---|---|---|
 | `FF 27`, `FF 28`, `FF 2B` | Often, in pairs | Timing or end-of-broadcast marks |
-| `uu 06 82 09 01` from the automation unit | ~575 | Its status: also the answer to the direct poll `uu 05 15 09`. Meaning of `01` unknown |
+| `uu 06 82 09 01` from the automation unit | Every 2 s | Heartbeat: also the answer to the direct poll `uu 05 15 09`. Meaning of `01` unknown |
 | `54 11`, `5D 11`, `5B 11`, `41 13`, `5D 13`, `5B 13` | Power-up, then rarely | Keypad and voice set-up |
 | `FF 24 .. 31/40/68/30 10`, `68 11`, `31 13` | With each display update | LED keypad status, beeps, speech |
 | `82 13 ..` from the voice unit | 14 | Voice module status |
@@ -144,10 +156,9 @@ Sources: [quick guide p5](https://www.manualslib.com/manual/818116/Ge-Concord-4.
 - A real alarm, a wrong code and a fire test, with the alarm on test: `22 02` type 1, siren messages.
 - Trouble conditions: AC failure, low battery, tamper, supervisory.
 - More than one partition, armed night, key fobs, lights and outputs.
-- Any other panel model, and a genuine SuperBus 2000 Automation Module joining the bus. **That last one would be the
-  best template for transmit support.**
+- Any other panel model, and a genuine SuperBus 2000 Automation Module joining the bus.
 
-## Control options (not built)
+## Control options
 | | As a second automation module (`09`) | As another keypad (`11`) |
 |---|---|---|
 | Zone names and status | Directly | By listening to the Alula's messages |
@@ -155,3 +166,22 @@ Sources: [quick guide p5](https://www.manualslib.com/manual/818116/Ge-Concord-4.
 | Main risk | Panel may allow only one | Needs the Alula to stay for zone details |
 
 A device can announce several capabilities, so one board might be both. Untested.
+
+Chosen and proven: a second automation unit. Key messages `uu len 82 09 00 n 40 01 00 keys`: arm stay `02`, arm away
+`03` (quick arm), disarm `01` then, after the panel's `04 09` ack, the four code digits. All worked on a live panel, from
+Home Assistant, alongside an existing automation unit and the keypads. Panic keys are `0C` to `0E`; the board never
+sends them.
+
+## Setting the clock
+There is no "set time" message: it is done through the keypad's system menu, with the master code.
+- `9` then the master code: display `SYSTEM MENU`, then event 17.0 "program mode entry". The menu starts at TIME AND DATE.
+- In program mode the panel sends the menu text only to the device in use, as `uu .. 4B 11 text`; a keypad answers `80`.
+- `#` opens TIME (`HH:MM`); type HHMM (24-hour), `#` saves. `B` moves to DATE; type MMDDYY, `#` saves. `*` goes back to
+  TIME AND DATE.
+- System menu, in `B` order (it wraps): TIME AND DATE, USER CODES, OPTIONS, SET UP SCHEDULES, ATTACH SCHEDULES TO EVENTS,
+  ENERGY SAVER, ATTACH LIGHTS TO SENSORS, EXIT PROGRAMMING, SYSTEM VERSION. `A` goes the other way.
+- `#` on EXIT PROGRAMMING: event 17.2 "program mode exit with change" (17.1 without), then "clear automation image"
+  and fresh status, including `22 0E` time and date.
+- Key codes: `*` 0A, `#` 0B, A 2C, B 30.
+- The panel keeps whole minutes only; `22 0E` = hour, minute, month, day, two-digit year.
+- Proven: the same keys sent by the board as an automation unit set the clock.

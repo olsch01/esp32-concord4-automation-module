@@ -1,0 +1,15 @@
+# Version 2, test A: RECEIVE ONLY, with the version 1 wiring. Imitates an existing automation unit silently: works out
+# every reply it should give and measures whether the board would have been in time. The transmit code isn't compiled in.
+packages:
+  bridge: !include bridge.yaml
+
+superbus_unit:
+  rx_pin: ${rx_pin}
+  dry_run: true
+  shadow_unit: 4   # the unit number of your existing automation device (from the bus device list or a recording)
+  status:
+    name: Bus participation
+  slowest_reply:
+    name: Slowest reply
+  missed_replies:
+    name: Late replies

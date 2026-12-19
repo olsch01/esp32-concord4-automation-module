@@ -21,6 +21,16 @@ static constexpr uint32_t STATS_MS = 10000;
 // affect the timestamps. It only matters if a second edge lands before the ISR runs.
 bool IRAM_ATTR EdgeSniffer::on_edge(mcpwm_cap_channel_handle_t, const mcpwm_capture_event_data_t *edata, void *ctx) {
   auto *self = static_cast<EdgeSniffer *>(ctx);
+  // Both clocks come from the same crystal, so their difference is fixed. The smallest lag seen is an ISR that ran at
+  // once; any extra lag is ISR delay, which is taken off.
+  uint32_t now_us = static_cast<uint32_t>(esp_timer_get_time());
+  uint32_t diff = now_us * self->ticks_per_us_ - edata->cap_value;
+  if (!self->clock_known_ || static_cast<int32_t>(diff - self->clock_base_) < 0) {
+    self->clock_base_ = diff;
+    self->clock_known_ = true;
+  }
+  self->last_edge_us_.store(now_us - (diff - self->clock_base_) / self->ticks_per_us_, std::memory_order_release);
+
   uint32_t head = self->head_.load(std::memory_order_relaxed);
   if (head - self->tail_.load(std::memory_order_acquire) >= RING) {
     self->dropped_.store(self->dropped_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
@@ -69,6 +79,8 @@ bool EdgeSniffer::start_capture_() {
     err = mcpwm_capture_timer_enable(timer);
   if (err == ESP_OK)
     err = mcpwm_capture_timer_get_resolution(timer, &this->resolution_hz_);
+  if (err == ESP_OK)
+    this->ticks_per_us_ = this->resolution_hz_ / 1000000;
   if (err == ESP_OK)
     err = mcpwm_capture_timer_start(timer);
   if (err != ESP_OK)

@@ -27,3 +27,4 @@ jobs:
             echo "superbus_stream_token: \"$(openssl rand -hex 16)\""
           } > firmware/secrets.yaml
       - run: esphome compile firmware/bridge.yaml
+      - run: esphome compile firmware/bridge-join.yaml

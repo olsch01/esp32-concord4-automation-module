@@ -4,19 +4,20 @@
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 An ESP32 bridge that listens directly to the RS-485 **SuperBus 2000** inside a **Concord 4** alarm panel and shows
-zones, arming state and keypad text in **Home Assistant**.
+zones, arming state and keypad text in **Home Assistant**. Version 2 also joins the bus as an automation unit, so Home
+Assistant can arm, disarm and set the panel's clock.
 
 The usual way to connect a Concord 4 to home automation is the SuperBus 2000 Automation Module and its RS-232 port,
 and that module is hard to find. This project reads the bus itself, with a small ESP32 board and an RS-485 module.
 
-> **Status: working, receive only.** It can't arm, disarm or send anything. Full read-write control is the goal; see the
-> [roadmap](#roadmap). It has been tested on **one** Concord 4.
+> **Status: working.** Version 1 (`bridge.yaml`) is receive only. Version 2 (`bridge-join.yaml`) joins the bus and can arm
+> stay, arm away, disarm, and set the panel clock from internet time. Both have been tested on **one** Concord 4.
 
 > [!IMPORTANT]
-> **You currently need an automation-capable device already on the bus for zones and arming state.** The panel only
+> **Version 1 needs an automation-capable device already on the bus for zones and arming state.** The panel only
 > sends those messages to such a device. On our panel that is an Alula communicator. Without one, expect only the keypad
-> text and bus health. Removing this requirement means joining the bus as a device, which is the next big step.
-> [How to check yours](#will-it-work-on-my-panel)
+> text and bus health. Version 2 *is* such a device once the panel has learned it, which on our panel happened only at a
+> panel power-up. [How to check yours](#will-it-work-on-my-panel)
 
 > [!WARNING]
 > This is a hobby project, not a life-safety device. **Don't rely on it for burglary, fire or carbon monoxide alerts.**
@@ -42,7 +43,10 @@ and that module is hard to find. This project reads the bus itself, with a small
 | Smoke and glass break zones | Same zone messages, **not tested by tripping a detector** |
 | Partitions 2 to 6, armed night | Built, not tested |
 | Raw bus recording over Wi-Fi, with decoding tools | Tested on a real panel |
-| Arm, disarm, bypass, key presses | **Not built yet** |
+| Join the bus as an automation unit (version 2) | Tested on a real panel, overnight runs with no missed polls |
+| Arm stay, arm away, disarm from a Home Assistant alarm panel (version 2) | Tested on a real panel |
+| Set the panel clock from internet time, one button (version 2) | Tested on a real panel |
+| Bypass, panic, other key presses | **Not built, on purpose** |
 
 Everything runs locally: no cloud service or MQTT broker.
 
@@ -51,8 +55,8 @@ Everything runs locally: no cloud service or MQTT broker.
 ```mermaid
 flowchart LR
   P[Concord 4 panel] <-->|SuperBus, RS-485| K[Keypads, voice,<br/>communicator]
-  P -->|A / B / GND| M[3.3 V RS-485 module<br/>transmitter disabled]
-  M -->|GPIO2| E[ESP32-C6<br/>ESPHome]
+  P <-->|A / B / GND| M[3.3 V RS-485 module]
+  M <-->|GPIO2 receive<br/>GPIO0, GPIO1 transmit, v2| E[ESP32-C6<br/>ESPHome]
   E -->|ESPHome API, encrypted| H[Home Assistant]
   E -.->|TCP 2485, raw timings| T[Recording tools]
 ```
@@ -61,6 +65,8 @@ flowchart LR
 2. `concord_superbus` rebuilds the bytes (19200 baud, with a parity bit that shows who is talking), checks each
    message's checksum, and works out the alarm's state.
 3. ESPHome publishes it to Home Assistant.
+4. Version 2 only: `superbus_unit` answers the panel's polls as an automation unit, about 1 ms after each one, and sends
+   key presses when Home Assistant asks. It turns the module's transmitter on only while a reply is going out.
 
 The bus protocol isn't publicly documented as far as we could find, so we worked it out from recordings.
 **[docs/PROTOCOL.md](docs/PROTOCOL.md)** has the details, with a confidence level for each claim. The short version:
@@ -126,6 +132,9 @@ You also need Home Assistant, Python 3 and [ESPHome](https://esphome.io) (develo
 | TXD (RO) | XIAO D2 / GPIO2 | Received data |
 | A, B, GND | Panel BUS A, BUS B, GND | In parallel with the existing devices |
 
+This is the version 1 (receive only) wiring. Version 2 moves two wires and adds a resistor:
+**[docs/WIRING-V2.md](docs/WIRING-V2.md)**.
+
 Four rules that matter:
 
 1. **Remove the module's 120 ohm (`121`) and both 4.7 k (`472`) resistors first.** With the 4.7 k ones fitted, our panel
@@ -160,6 +169,9 @@ cp firmware/secrets.yaml.example firmware/secrets.yaml
 5. In Home Assistant, go to **Settings > Devices & services**. Add the discovered device, or add ESPHome with the board's
    address. Enter the `superbus_api_key` from your secrets file.
 
+**Version 2:** after version 1 works, rewire as in [docs/WIRING-V2.md](docs/WIRING-V2.md), do its desk checks, and
+install `bridge-join.yaml`. Set your time zone in it. Have the alarm on test while it joins.
+
 **Zones and alarm state start as "unknown".** The board learns each one when the panel next reports it: open and close
 each door once, and arm and disarm once.
 
@@ -176,6 +188,16 @@ each door once, and arm and disarm once.
 | Alarm bus | binary sensor | Connected while valid messages arrive |
 | Alarm bus device missing | binary sensor | On if a device stops answering the panel |
 | Bus edge rate, Shortest pulse, Dropped edges, WiFi signal | sensor | Diagnostics |
+
+Version 2 adds:
+
+| Entity | Type | Does |
+|---|---|---|
+| Alarm | alarm control panel | Arm home (stay), arm away, disarm. Disarming asks for a code each time |
+| Last alarm command | text sensor | What happened to the last command, for example `the panel accepted it` or `no answer from the panel` |
+| Join the bus | switch | On by default; off makes the board silent (the panel will then report it missing) |
+| Panel clock code, Set panel clock | text (password), button | Type the master code, then press within 2 minutes. If the panel clock is more than a minute off, the board sets it |
+| Bus participation, Bus participation problem, Slowest reply, Late replies | sensors | Diagnostics |
 
 `arming` is the exit delay and `pending` is the entry delay. Entity IDs depend on your device name and area, so
 check them in Home Assistant before copying these examples.
@@ -214,6 +236,14 @@ actions:
 | `alarm_state`, `display`, `last_event`, `zone_problems` | off | Text sensors |
 | `chime`, `bus_online`, `unit_problem` | off | Binary sensors |
 
+| `superbus_unit:` option (version 2) | Default | Meaning |
+|---|---|---|
+| `rx_pin`, `tx_pin`, `enable_pin` | | Receive, transmit and enable GPIOs. Only 0, 1 and 2 are accepted for output on the XIAO |
+| `dry_run` | `true` | Works out replies without sending anything; `shadow_unit` names the unit to imitate |
+| `join`, `alarm_panel`, `last_command` | off | Join switch, alarm panel and command result |
+| `set_clock` | off | `code` (text) and `button`; needs an ESPHome `time` component (found automatically, or set `time_id`) |
+| `status`, `problem`, `slowest_reply`, `missed_replies` | off | Diagnostics |
+
 | `edge_sniffer:` option | Default | Meaning |
 |---|---|---|
 | `rx_pin` | required | GPIO number connected to the module's receiver output |
@@ -238,12 +268,16 @@ unless you pass `--show-codes`.
 firmware/   ESPHome configs and the two components
 tools/      Recorder, decoder, message meanings, offline model of a bus device
 tests/      Run with: python3 -m unittest discover -s tests   (the C++ tests need clang++)
-docs/       WIRING.md, PROTOCOL.md
+docs/       WIRING.md, WIRING-V2.md, PROTOCOL.md
 ```
 
 ## Known limitations
-- Receive only: no arming, disarming or bypassing.
-- Zones and arming need an automation-capable device on the bus (see the top of this page). If it's removed, they stop.
+- Version 1 is receive only. Version 2 can arm stay, arm away, disarm and set the clock, and nothing else: no bypass,
+  no panic, no other programming.
+- Version 1's zones and arming need an automation-capable device on the bus (see the top of this page).
+- A panel learns a new bus device only at power-up, on ours. Once learned, it reports `BUS FAILURE` whenever the board
+  is silent (unplugged, or Join off). Removing it is a step in installer programming: see docs/WIRING-V2.md.
+- Setting the clock refuses unless the alarm is disarmed, and near midnight.
 - After a restart, or 10 seconds without bus traffic, everything is "unknown" until the panel reports it again.
 - A triggered alarm clears when the panel reports "disarmed". How fire alarms behave here isn't known.
 - Duress and holdup alarms are **deliberately not shown**, so a screen can't give them away. That also means this can't
@@ -263,6 +297,9 @@ docs/       WIRING.md, PROTOCOL.md
 ## Security and privacy
 - **The bus carries user codes in clear text.** The bridge never sends codes or key presses to Home Assistant, but
   recordings contain them. `captures/` is ignored by Git. Never post an `.sbcap` file publicly.
+- Codes typed into Home Assistant for disarming or the clock are used once, wiped and never stored or logged.
+- **Version 2 can disarm your alarm** for anyone who can use your Home Assistant with a valid code. Protect Home Assistant
+  accordingly.
 - The recording port is protected by a token, but **isn't encrypted**. Keep the board on a trusted network and don't
   forward its ports.
 - The Home Assistant connection is encrypted, and updates need a password.
@@ -272,13 +309,11 @@ docs/       WIRING.md, PROTOCOL.md
 - [x] Record the bus and work out the framing, checksum and polling
 - [x] Decode zones, arming, delays, bypass, chime and display
 - [x] On-board decoder and Home Assistant entities
+- [x] **Join the bus as a device**, alongside an existing automation unit
+- [x] **Control:** arm stay, arm away and disarm as a Home Assistant alarm panel
+- [x] Set the panel clock from internet time
 - [ ] Reports from other panels; real alarm and trouble recordings
-- [ ] **Join the bus as a device**, so no other automation device is needed and state can be requested at start-up
-- [ ] **Control:** arm, disarm and bypass as a Home Assistant alarm panel
-
-What we know is encouraging: we have recorded how devices join and how an Alula app arms and disarms. The main open
-question is whether the panel accepts a second automation device. Transmitting also needs the module's enable pin under
-hardware control, so that a crash can't block the bus. Don't try it on a live alarm.
+- [ ] Zones without another automation device, tested
 
 ## Contributing
 Reports from other panels are the most useful thing right now. See [CONTRIBUTING.md](CONTRIBUTING.md), especially the

@@ -103,6 +103,7 @@ void ConcordSuperbus::publish_problems_() {
 }
 
 void ConcordSuperbus::on_arm(concord::Arm state) {
+  this->arm_ = state;
   if (this->alarm_state_ != nullptr)
     this->alarm_state_->publish_state(concord::arm_name(state));
 }

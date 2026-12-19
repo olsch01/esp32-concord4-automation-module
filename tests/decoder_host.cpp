@@ -17,6 +17,10 @@ struct Print : concord::Listener {
   void on_event(const std::string &t) override { printf("event %s\n", t.c_str()); }
   void on_chime(bool on) override { printf("chime %d\n", on); }
   void on_units(int a, int e) override { printf("units %d/%d\n", a, e); }
+  void on_time(uint8_t h, uint8_t m, uint8_t mo, uint8_t d, uint8_t y) override {
+    printf("time 20%02u-%02u-%02u %02u:%02u\n", y, mo, d, h, m);
+  }
+  void on_programming(uint8_t d) override { printf("programming %u\n", d); }
   std::string last;
 };
 struct Ctx { Print out; concord::Panel panel{&out, 1}; bool raw; };

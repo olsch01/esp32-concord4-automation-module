@@ -67,6 +67,10 @@ class Listener {
   virtual void on_event(const std::string &text) = 0;  // alarm, trouble, bypass
   virtual void on_chime(bool on) = 0;
   virtual void on_units(int answering, int expected) = 0;
+  // The panel's clock (24-hour, two-digit year), sent with status and after programming. Whole minutes only.
+  virtual void on_time(uint8_t /*hour*/, uint8_t /*minute*/, uint8_t /*month*/, uint8_t /*day*/, uint8_t /*year*/) {}
+  // Program mode: 0 = entered, 1 = left with no change, 2 = left with a change.
+  virtual void on_programming(uint8_t /*detail*/) {}
 };
 
 // Follows one partition. User codes and key presses are deliberately ignored, never stored or reported.
@@ -74,6 +78,8 @@ class Panel {
  public:
   Panel(Listener *listener, uint8_t partition) : out_(listener), partition_(partition) {}
   void message(const uint8_t *d, size_t len, bool reply);
+  // Our own unit number, or -1. The receiver is off while we transmit, so our replies never show up here.
+  void set_own_unit(int unit);
   void reset();  // bus went quiet: everything is unknown again
 
  protected:
@@ -95,6 +101,7 @@ class Panel {
   bool entry_delay_{false};
   bool alarm_active_{false};
   Arm shown_{Arm::UNKNOWN};
+  int own_unit_{-1};
   int polled_{-1};
   uint8_t missed_[UNITS]{};
   bool known_[UNITS]{};

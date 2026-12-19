@@ -1,0 +1,39 @@
+# Version 2: JOINS THE BUS AND CAN TRANSMIT. Needs the version 2 wiring in docs/WIRING-V2.md.
+# Install it with A and B unplugged, and read docs/WIRING-V2.md first.
+# Joins as an automation unit while "Join the bus" is on. Join is on by default and keeps its last setting across
+# restarts, because once the panel has learned the unit it reports BUS FAILURE whenever the board is silent.
+# Arms stay or away, and disarms with a code typed each time (never stored). Sets the panel clock from internet time
+# when it is over a minute off (master code typed each time). Nothing else can be pressed.
+packages:
+  bridge: !include bridge.yaml
+
+superbus_unit:
+  rx_pin: ${rx_pin}
+  tx_pin: 0        # XIAO D0 -> module RXD (DI)
+  enable_pin: 1    # XIAO D1 -> module EN, with a 10k resistor from EN to GND
+  dry_run: false
+  join:
+    name: Join the bus
+  alarm_panel:
+    name: Alarm
+  last_command:
+    name: Last alarm command
+  set_clock:       # optional; leave this out if you don't want the clock button
+    code:
+      name: Panel clock code
+    button:
+      name: Set panel clock
+  problem:
+    name: Bus participation problem
+  status:
+    name: Bus participation
+  slowest_reply:
+    name: Slowest reply
+  missed_replies:
+    name: Late replies
+
+# Internet time, for setting the panel clock. Use your own time zone.
+time:
+  - platform: sntp
+    id: net_time
+    timezone: America/Chicago

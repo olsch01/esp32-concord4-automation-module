@@ -33,12 +33,32 @@ class ConcordSuperbus : public Component, public concord::Listener {
   void set_bus_online(binary_sensor::BinarySensor *s) { this->bus_online_ = s; }
   void set_unit_problem(binary_sensor::BinarySensor *s) { this->unit_problem_ = s; }
 
+  void set_own_unit(int unit) { this->panel_.set_own_unit(unit); }
+  concord::Arm arm() const { return this->arm_; }
+  // The panel's clock as last reported, and how many reports so far (0: none yet).
+  struct PanelTime {
+    uint8_t hour, minute, month, day, year;
+  };
+  PanelTime panel_time() const { return this->panel_time_; }
+  uint32_t panel_time_count() const { return this->panel_time_count_; }
+  // Program mode events: how many so far, and the last one (0 entered, 1 left, 2 left with a change).
+  uint32_t programming_count() const { return this->programming_count_; }
+  uint8_t programming() const { return this->programming_; }
+
   void on_zone(uint16_t zone, uint8_t bits) override;
   void on_arm(concord::Arm state) override;
   void on_display(const std::string &text) override;
   void on_event(const std::string &text) override;
   void on_chime(bool on) override;
   void on_units(int answering, int expected) override;
+  void on_time(uint8_t hour, uint8_t minute, uint8_t month, uint8_t day, uint8_t year) override {
+    this->panel_time_ = {hour, minute, month, day, year};
+    this->panel_time_count_++;
+  }
+  void on_programming(uint8_t detail) override {
+    this->programming_ = detail;
+    this->programming_count_++;
+  }
 
  protected:
   struct Zone {
@@ -57,6 +77,11 @@ class ConcordSuperbus : public Component, public concord::Listener {
   uint32_t last_message_ms_{0};
   bool online_{false};
 
+  concord::Arm arm_{concord::Arm::UNKNOWN};
+  PanelTime panel_time_{};
+  uint32_t panel_time_count_{0};
+  uint32_t programming_count_{0};
+  uint8_t programming_{0};
   text_sensor::TextSensor *alarm_state_{nullptr};
   text_sensor::TextSensor *display_{nullptr};
   text_sensor::TextSensor *last_event_{nullptr};
