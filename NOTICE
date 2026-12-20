@@ -1,4 +1,4 @@
-SuperBus 2000 Status Bridge
+ESP32 Concord 4 Automation Module
 Copyright 2026 olsch01
 
 The display word list and alarm event code names (tools/concord.py, tools/concord_events.py and the generated

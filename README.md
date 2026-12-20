@@ -1,6 +1,6 @@
-# SuperBus 2000 Bridge for Concord 4
+# ESP32 Concord 4 Automation Module
 
-[![CI](https://github.com/olsch01/superbus-2000-status-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/olsch01/superbus-2000-status-bridge/actions/workflows/ci.yml)
+[![CI](https://github.com/olsch01/esp32-concord4-automation-module/actions/workflows/ci.yml/badge.svg)](https://github.com/olsch01/esp32-concord4-automation-module/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 An ESP32 board that joins the RS-485 **SuperBus 2000** inside a **Concord 4** alarm panel as an automation module, and
@@ -79,7 +79,7 @@ The panel's automation messages turn out to be the documented RS-232 messages in
 | Concord Express, older Concord, Advent | Unknown. Reports welcome |
 
 **The panel learns a new bus device only when it powers up** (on ours). Plan to power the panel down and up, AC and
-battery, once the board is asking to join. [docs/WIRING-V2.md](docs/WIRING-V2.md) has the steps.
+battery, once the board is asking to join. [docs/INSTALL-JOIN.md](docs/INSTALL-JOIN.md) has the steps.
 
 ## Hardware
 
@@ -135,8 +135,8 @@ Installation goes in two stages: first the board only listens, with its transmit
 timing on your panel; then it is rewired and joins.
 
 ```bash
-git clone https://github.com/olsch01/superbus-2000-status-bridge.git
-cd superbus-2000-status-bridge
+git clone https://github.com/olsch01/esp32-concord4-automation-module.git
+cd esp32-concord4-automation-module
 pip install esphome
 cp firmware/secrets.yaml.example firmware/secrets.yaml
 ```
@@ -144,11 +144,11 @@ cp firmware/secrets.yaml.example firmware/secrets.yaml
 1. Fill in `firmware/secrets.yaml`. The comments show how to generate each key. Git ignores this file.
 2. In `firmware/bridge.yaml`, replace the example zones with yours. If you don't know the numbers, leave them for now,
    then open each door and watch `tools/events.py`.
-3. **Listen first.** Wire the module with EN and RXD tied off as in [docs/WIRING.md](docs/WIRING.md), do its desk test,
+3. **Listen first.** Wire the module with EN and RXD tied off as in [docs/INSTALL-LISTEN.md](docs/INSTALL-LISTEN.md), do its desk test,
    and flash `bridge.yaml` by USB-C with A and B not connected (`cd firmware && esphome run bridge.yaml`; hold BOOT
    while plugging in if it isn't detected). Connect the panel and check the display text and bus health in Home
    Assistant. Optionally run `bridge-dryrun.yaml` to measure reply timing without sending anything.
-4. **Join.** Rewire as above and follow [docs/WIRING-V2.md](docs/WIRING-V2.md): desk checks, then install
+4. **Join.** Rewire as above and follow [docs/INSTALL-JOIN.md](docs/INSTALL-JOIN.md): desk checks, then install
    `bridge-join.yaml` over Wi-Fi with A and B unplugged. Set your time zone in it first. Connect the panel, and power the
    panel down and up if it doesn't take the board within a minute.
 5. In Home Assistant, go to **Settings > Devices & services**. Add the discovered device, or add ESPHome with the board's
@@ -240,13 +240,13 @@ talks.
 firmware/   ESPHome configs and the three components
 tools/      Recorder, decoder, message meanings, offline model of a bus device
 tests/      Run with: python3 -m unittest discover -s tests   (the C++ tests need clang++)
-docs/       WIRING.md (listen-only stage), WIRING-V2.md (joining), PROTOCOL.md
+docs/       INSTALL-LISTEN.md (stage 1), INSTALL-JOIN.md (stage 2), PROTOCOL.md
 ```
 
 ## Known limitations
 - Control is limited to arm stay, arm away, disarm and setting the clock. No bypass, panic or other programming.
 - The panel learned the board only at power-up. Once learned, it reports `BUS FAILURE` whenever the board is silent
-  (unplugged, or Join off). Removing it is a step in installer programming: see docs/WIRING-V2.md.
+  (unplugged, or Join off). Removing it is a step in installer programming: see [docs/INSTALL-JOIN.md](docs/INSTALL-JOIN.md#removing-the-board-later).
 - Setting the clock refuses unless the alarm is disarmed, and near midnight.
 - After a restart, or 10 seconds without bus traffic, everything is "unknown" until the panel reports it again.
 - A triggered alarm clears when the panel reports "disarmed". How fire alarms behave here isn't known.
@@ -263,7 +263,7 @@ docs/       WIRING.md (listen-only stage), WIRING-V2.md (joining), PROTOCOL.md
 | Bus edge rate is 0 | Check A, B and GND, and that the module's receiver output goes to D2 |
 | Plenty of edges, but Alarm bus stays off | A and B may be swapped. `analyze.py` reports the polarity it finds |
 | A command says `no answer from the panel` | Check Bus participation says joined; the panel decides, as it would at a keypad |
-| Weak or lost Wi-Fi | Move the board out of the metal can, or use an external antenna ([how](docs/WIRING.md#antenna)) |
+| Weak or lost Wi-Fi | Move the board out of the metal can, or use an external antenna ([how](docs/INSTALL-LISTEN.md#antenna)) |
 | Dropped edges climbs | Recording over weak Wi-Fi. The on-board decoder is served first, so Home Assistant is usually fine |
 
 ## Security and privacy

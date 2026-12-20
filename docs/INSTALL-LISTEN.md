@@ -1,4 +1,7 @@
-# Wiring and first power-up (receive only)
+# Install, stage 1: listen only
+
+The board first goes on the bus with its transmitter wired off, to prove the wiring and the signal on your panel
+safely. Stage 2, joining, is in [INSTALL-JOIN.md](INSTALL-JOIN.md).
 
 Read this whole page first. A mistake on A/B can knock your keypads off the bus; the checks below exist because
 our first attempt did exactly that.

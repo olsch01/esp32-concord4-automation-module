@@ -1,5 +1,5 @@
-# SuperBus 2000 Status Bridge: zones, alarm state and keypad text in Home Assistant.
-# RECEIVE ONLY. Includes everything in sniffer.yaml, so tools/capture.py works too.
+# Install stage 1 (docs/INSTALL-LISTEN.md): zones, alarm state and keypad text in Home Assistant.
+# RECEIVE ONLY. Also holds the zone list used by bridge-join.yaml. Includes everything in sniffer.yaml, so tools/capture.py works too.
 
 packages:
   sniffer: !include sniffer.yaml

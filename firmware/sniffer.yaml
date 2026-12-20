@@ -1,5 +1,5 @@
 # Concord 4 SuperBus sniffer: RECEIVE ONLY. Nothing in this config drives the bus.
-# Board: Seeed XIAO ESP32-C6. Wiring and first-power steps: ../docs/WIRING.md
+# Board: Seeed XIAO ESP32-C6. Wiring and first-power steps: ../docs/INSTALL-LISTEN.md
 #
 # Don't use D6 (GPIO16) for the RS-485 module's DI, now or later: the ESP32-C6 boot ROM
 # prints on that pin at every reset, which would put garbage on the alarm bus.

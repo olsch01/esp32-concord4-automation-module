@@ -1,4 +1,4 @@
-# Version 2, test A: RECEIVE ONLY, with the version 1 wiring. Imitates an existing automation unit silently: works out
+# Optional timing check before joining (docs/INSTALL-JOIN.md, step 1): RECEIVE ONLY, with the stage 1 wiring. Imitates an existing automation unit silently: works out
 # every reply it should give and measures whether the board would have been in time. The transmit code isn't compiled in.
 packages:
   bridge: !include bridge.yaml

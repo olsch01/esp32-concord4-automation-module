@@ -1,5 +1,5 @@
-# Version 2: JOINS THE BUS AND CAN TRANSMIT. Needs the version 2 wiring in docs/WIRING-V2.md.
-# Install it with A and B unplugged, and read docs/WIRING-V2.md first.
+# The full automation module: JOINS THE BUS AND CAN TRANSMIT. Needs the stage 2 wiring in docs/INSTALL-JOIN.md.
+# Install it with A and B unplugged, and read docs/INSTALL-JOIN.md first.
 # Joins as an automation unit while "Join the bus" is on. Join is on by default and keeps its last setting across
 # restarts, because once the panel has learned the unit it reports BUS FAILURE whenever the board is silent.
 # Arms stay or away, and disarms with a code typed each time (never stored). Sets the panel clock from internet time

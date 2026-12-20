@@ -1,9 +1,10 @@
-# Version 2 wiring and test plan (the board can transmit)
+# Install, stage 2: join the bus
 
-Read this whole page before installing `bridge-join.yaml`. Version 1 wiring is in [WIRING.md](WIRING.md). **Two wires move and one resistor is added.** Everything else stays, including the
+Read this whole page before installing `bridge-join.yaml`. Do [stage 1](INSTALL-LISTEN.md) first: its wiring, resistor
+removal and desk test. **For this stage two wires move and one resistor is added.** Everything else stays, including the
 three resistors already removed from the module.
 
-| Module pin | Version 1 | Version 2 |
+| Module pin | Stage 1 (listen only) | Stage 2 (joined) |
 |---|---|---|
 | **EN** | XIAO GND | **XIAO D1 (GPIO1), and a 10k resistor from EN to GND** |
 | **RXD** | XIAO 3V3 | **XIAO D0 (GPIO0)** |
@@ -32,7 +33,7 @@ it, EN floats and the module could block the bus. Fit it at the module, EN to GN
 
 Never use D6 (GPIO16), which prints boot text, or D3, D8, D9 and D10, which are pulled up at reset.
 
-## Test A: dry run, with version 1 wiring
+## Step 1 (optional): timing check, still listening only
 Nothing to rewire. `bridge-dryrun.yaml` silently imitates the automation unit already on your bus (set `shadow_unit` to its number). The transmit code isn't in this
 build, and the transmitter is still wired off.
 
@@ -40,9 +41,9 @@ Pass, over at least an hour including some recording and Home Assistant use:
 - "Bus participation" says `dry run as unit N`.
 - Log line each minute: direct replies at about 1000 us, none above 2200, and late replies at 0 or very close to it.
 
-If this fails, fix the timing first. Don't go on to test B.
+If this fails, fix the timing first. Don't go on to step 2.
 
-## Test B, part 1: rewire and check on the desk
+## Step 2: rewire and check on the desk
 1. Unplug A and B from the panel, then bus GND, then USB.
 2. Move EN and RXD, and add the resistor, as above.
 3. Unpowered, measure: EN to GND is about the resistor's value, **not 0 and not open**. EN to 3V3 and RXD to 3V3 are not 0.
@@ -51,7 +52,7 @@ If this fails, fix the timing first. Don't go on to test B.
 5. Install `bridge-join.yaml` over Wi-Fi and repeat step 4. Then turn on "Join the bus": the status stays `listening`
    and EN stays at 0 V, because the board won't speak until it has heard 5 s of a healthy bus. Turn it off.
 
-## Test B, part 2: on the panel
+## Step 3: join, on the panel
 Before starting: alarm disarmed and **on test** with the monitoring company, someone at a keypad, and the installer code
 to hand. On our panel a new device was only learned when the panel powered up with the board already asking to join
 (see PROTOCOL.md), so be ready to power-cycle the panel. The panel may remember our board after it joins; see "Afterwards".
@@ -70,7 +71,7 @@ to hand. On our panel a new device was only learned when the panel powered up wi
 | `stopped: ...` | One of our own safety checks tripped. Nothing more is sent until Join is turned off and on |
 | `BUS FAILURE` for another unit, or keypads misbehave | **Turn off Join. If it doesn't clear in a minute, unplug A and B** |
 
-## Afterwards
+## Removing the board later
 Turning Join off makes our unit go silent, so the panel will probably show `BUS FAILURE UNIT N` for **our** number. That
 is expected; turning Join back on should clear it.
 
@@ -101,14 +102,14 @@ board beside an existing one.
   repeated: with no "got it" within 2 s it reports "no answer from the panel". The code is typed each time, wiped as soon
   as it's sent, and never logged.
 
-## Test C: control (the alarm on test)
+## Check: control (the alarm on test)
 1. Arm stay from the Home Assistant alarm card. The keypads should show arming; "Last alarm command" says accepted.
 2. Disarm from the card with your code.
 3. Arm away, leave the house's exit delay running, and disarm with the code before it ends.
 4. Try a wrong code: the panel should refuse it as it would at a keypad.
 5. Try arming with a door open: the panel decides, as it would at a keypad.
 
-## Test D: setting the panel clock
+## Check: setting the panel clock
 Alarm disarmed, someone at a keypad. The panel sends menu text only to the device in use, so the keypads
 may not show the menu; watch for the date and time line.
 1. Type the master code in **Panel clock code**, then press **Set panel clock** within 2 minutes.
