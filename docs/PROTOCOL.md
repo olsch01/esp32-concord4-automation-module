@@ -51,6 +51,8 @@ no power cycle. The panel already knew those serials.
 with `FA 07 04 serial` but never sends `FF 08 29`. When the panel powered up with our board asking at the first roll
 call, it gave the board a unit number and treated it like the existing automation unit: capabilities, heartbeat
 acknowledged, status sent after `82 09 00 01 20`. **A second automation unit beside an existing one is accepted.**
+From then on the panel sends the new unit the same automation messages as the existing one: zone list (`03`), zone
+changes (`21`), arming (`22 01`), delays, events, lights and time. So a joined board needs no other automation device.
 The panel answers `FF 08 29 serial FA` (unit unknown) to a garbled serial; the unit just identifies itself again.
 
 ## Model check

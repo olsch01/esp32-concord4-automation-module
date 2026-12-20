@@ -16,8 +16,8 @@ and that module is hard to find. This project reads the bus itself, with a small
 > [!IMPORTANT]
 > **Version 1 needs an automation-capable device already on the bus for zones and arming state.** The panel only
 > sends those messages to such a device. On our panel that is an Alula communicator. Without one, expect only the keypad
-> text and bus health. Version 2 *is* such a device once the panel has learned it, which on our panel happened only at a
-> panel power-up. [How to check yours](#will-it-work-on-my-panel)
+> text and bus health. **Version 2 doesn't need one**: once the panel has learned the board (on ours, only at a panel
+> power-up), it sends the board zones, arming, delays and time directly. [How to check yours](#will-it-work-on-my-panel)
 
 > [!WARNING]
 > This is a hobby project, not a life-safety device. **Don't rely on it for burglary, fire or carbon monoxide alerts.**
@@ -81,7 +81,7 @@ The panel's automation messages turn out to be the documented RS-232 messages in
 |---|---|
 | Concord 4 with an Alula communicator | This is what we tested |
 | Concord 4 with another automation-capable bus device | Likely, not tested |
-| Concord 4 with only keypads | Keypad text and bus health only |
+| Concord 4 with only keypads | Version 1: keypad text and bus health only. Version 2: everything, since the board is itself the automation device. Not yet tested on a panel without another one |
 | Concord Express, older Concord, Advent | Unknown. Reports welcome |
 
 After wiring it up, record a few minutes while you open and close a door:
@@ -274,7 +274,8 @@ docs/       WIRING.md, WIRING-V2.md, PROTOCOL.md
 ## Known limitations
 - Version 1 is receive only. Version 2 can arm stay, arm away, disarm and set the clock, and nothing else: no bypass,
   no panic, no other programming.
-- Version 1's zones and arming need an automation-capable device on the bus (see the top of this page).
+- Version 1's zones and arming need an automation-capable device on the bus (see the top of this page). Version 2
+  gets them directly.
 - A panel learns a new bus device only at power-up, on ours. Once learned, it reports `BUS FAILURE` whenever the board
   is silent (unplugged, or Join off). Removing it is a step in installer programming: see docs/WIRING-V2.md.
 - Setting the clock refuses unless the alarm is disarmed, and near midnight.
@@ -290,7 +291,7 @@ docs/       WIRING.md, WIRING-V2.md, PROTOCOL.md
 | Keypad shows `BUS FAILURE UNIT nn` | **Unplug A and B.** Check that all three resistors are off and EN is at GND |
 | Bus edge rate is 0 | Check A, B and GND, and that the module's receiver output goes to D2 |
 | Plenty of edges, but Alarm bus stays off | A and B may be swapped. `analyze.py` reports the polarity it finds |
-| Display works, zones stay unknown | Open and close the door once. Still nothing: see [Will it work on my panel?](#will-it-work-on-my-panel) |
+| Display works, zones stay unknown | Open and close the door once. Still nothing: see [Will it work on my panel?](#will-it-work-on-my-panel), or use version 2 |
 | Weak or lost Wi-Fi | Move the board out of the metal can, or use an external antenna ([how](docs/WIRING.md#antenna)) |
 | Dropped edges climbs | Recording over weak Wi-Fi. The on-board decoder is served first, so Home Assistant is usually fine |
 
@@ -313,7 +314,7 @@ docs/       WIRING.md, WIRING-V2.md, PROTOCOL.md
 - [x] **Control:** arm stay, arm away and disarm as a Home Assistant alarm panel
 - [x] Set the panel clock from internet time
 - [ ] Reports from other panels; real alarm and trouble recordings
-- [ ] Zones without another automation device, tested
+- [ ] Version 2 on a panel with no other automation device (expected to work, not tested)
 
 ## Contributing
 Reports from other panels are the most useful thing right now. See [CONTRIBUTING.md](CONTRIBUTING.md), especially the
